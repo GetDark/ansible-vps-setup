@@ -1,0 +1,49 @@
+---
+- name: Configure nginx virtual hosts
+  hosts: all
+  become: true
+
+  vars:
+    vhosts:
+      - domain: "{{ app_domain }}"
+        upstream_port: "{{ app_port }}"
+        ssl: true
+
+  tasks:
+    - name: Deploy nginx vhost configs
+      template:
+        src: ../roles/nginx/templates/vhost.conf.j2
+        dest: "/etc/nginx/sites-available/{{ item.domain }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ vhosts }}"
+      notify: reload nginx
+
+    - name: Enable vhosts
+      file:
+        src: "/etc/nginx/sites-available/{{ item.domain }}"
+        dest: "/etc/nginx/sites-enabled/{{ item.domain }}"
+        state: link
+      loop: "{{ vhosts }}"
+      notify: reload nginx
+
+    - name: Install certbot
+      apt:
+        name: [certbot, python3-certbot-nginx]
+        state: present
+        update_cache: yes
+
+    - name: Obtain SSL certificate
+      command: >
+        certbot --nginx -d {{ item.domain }}
+        --non-interactive --agree-tos --email admin@{{ item.domain }}
+        --redirect
+      loop: "{{ vhosts }}"
+      when: item.ssl | default(false)
+
+  handlers:
+    - name: reload nginx
+      service:
+        name: nginx
+        state: reloaded

@@ -1,0 +1,5 @@
+*.retry
+*.vault
+.vault_pass
+inventory/production.yml
+group_vars/vault.yml

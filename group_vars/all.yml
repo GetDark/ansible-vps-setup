@@ -1,0 +1,29 @@
+---
+# System
+timezone: Europe/Moscow
+deploy_user: deploy
+deploy_user_shell: /bin/bash
+
+# Docker
+docker_version: "27.3"
+docker_compose_version: "2.29.7"
+
+# nginx
+nginx_worker_processes: auto
+nginx_worker_connections: 1024
+nginx_client_max_body_size: 50m
+
+# node_exporter
+node_exporter_version: "1.8.1"
+node_exporter_port: 9100
+
+# UFW allowed ports
+ufw_allowed_ports:
+  - 22
+  - 80
+  - 443
+
+# App
+app_domain: "{{ ansible_host }}"
+app_image: "ghcr.io/getdark/demo-app:latest"
+app_port: 8000

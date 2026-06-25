@@ -1,0 +1,52 @@
+---
+- name: Deploy application
+  hosts: all
+  become: true
+
+  vars:
+    image: "{{ app_image }}"
+    sha: "{{ lookup('env', 'GIT_SHA') | default('latest', true) }}"
+
+  tasks:
+    - name: Pull Docker image
+      community.docker.docker_image:
+        name: "{{ image }}"
+        source: pull
+        force_source: true
+
+    - name: Stop old container
+      community.docker.docker_container:
+        name: app
+        state: absent
+
+    - name: Start new container
+      community.docker.docker_container:
+        name: app
+        image: "{{ image }}"
+        state: started
+        restart_policy: unless-stopped
+        ports:
+          - "127.0.0.1:{{ app_port }}:{{ app_port }}"
+        env:
+          APP_ENV: production
+          GIT_SHA: "{{ sha }}"
+        healthcheck:
+          test: ["CMD-SHELL", "curl -sf http://localhost:{{ app_port }}/health"]
+          interval: 30s
+          timeout: 5s
+          retries: 3
+
+    - name: Wait for container to be healthy
+      community.docker.docker_container_info:
+        name: app
+      register: container_info
+      until: container_info.container.State.Health.Status == "healthy"
+      retries: 10
+      delay: 5
+
+    - name: Verify health endpoint
+      uri:
+        url: "http://localhost:{{ app_port }}/health"
+        status_code: 200
+      retries: 5
+      delay: 3

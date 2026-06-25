@@ -1,0 +1,21 @@
+---
+- name: Bootstrap fresh VPS
+  hosts: all
+  become: true
+
+  roles:
+    - common
+    - docker
+    - nginx
+    - monitoring
+
+  post_tasks:
+    - name: Print summary
+      debug:
+        msg:
+          - "✅ Server {{ inventory_hostname }} bootstrapped"
+          - "   Docker: installed"
+          - "   nginx: running"
+          - "   UFW: active"
+          - "   node_exporter: :{{ node_exporter_port }}"
+          - "   deploy user: {{ deploy_user }}"
