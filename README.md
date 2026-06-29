@@ -1,71 +1,127 @@
+[English](#english) | [Русский](#русский)
+
+---
+
+<a name="english"></a>
 # ansible-vps-setup
 
-Ansible playbooks for bootstrapping and maintaining a production VPS: Docker, nginx, UFW hardening, node_exporter, deploy user, SSL, and automation scripts.
+Ansible playbooks to bootstrap a fresh VPS from zero to production-ready in minutes.
 
-## Structure
+## What it does
 
-```
-ansible-vps-setup/
-├── inventory/hosts.yml          # Target servers
-├── group_vars/all.yml           # Shared variables
-├── playbooks/
-│   ├── bootstrap-server.yml     # Full server setup (roles below)
-│   ├── configure-nginx.yml      # Virtual hosts + certbot SSL
-│   └── deploy-app.yml           # Pull image → restart → healthcheck
-├── roles/
-│   ├── common/    → UFW, SSH hardening, deploy user, base packages
-│   ├── docker/    → Docker CE + Compose + daemon config
-│   ├── nginx/     → nginx install + config template
-│   └── monitoring/→ node_exporter as systemd service
-└── scripts/
-    ├── backup.sh       # PostgreSQL dump + configs, retention 7d
-    ├── healthcheck.sh  # HTTP probe + SSL expiry + disk alert → Telegram
-    └── cleanup.sh      # Docker prune + log rotation
-```
+- Installs and configures **Docker** + Docker Compose
+- Sets up **nginx** with virtual host templates (Jinja2)
+- Configures **UFW** firewall rules
+- Deploys **node_exporter** for Prometheus metrics
+- Creates a dedicated **deploy user**
+
+## Roles
+
+| Role | Description |
+|------|-------------|
+| `common` | System packages, UFW, SSH hardening |
+| `docker` | Docker CE + Compose plugin |
+| `nginx` | nginx + vhost template |
+| `monitoring` | node_exporter |
 
 ## Quick Start
 
 ```bash
-# 1. Edit inventory
-vim inventory/hosts.yml   # set YOUR_SERVER_IP
+# 1. Clone
+git clone https://github.com/GetDark/ansible-vps-setup.git
+cd ansible-vps-setup
 
-# 2. Edit variables
-vim group_vars/all.yml    # set timezone, deploy_user, etc.
+# 2. Edit inventory
+nano inventory/hosts.yml
 
-# 3. Bootstrap (one time)
-ansible-playbook -i inventory/hosts.yml playbooks/bootstrap-server.yml
+# 3. Edit variables
+nano group_vars/all.yml
 
-# 4. Configure nginx + SSL
-ansible-playbook -i inventory/hosts.yml playbooks/configure-nginx.yml \
-  -e "app_domain=yourdomain.com"
-
-# 5. Deploy app
-ansible-playbook -i inventory/hosts.yml playbooks/deploy-app.yml \
-  -e "app_image=ghcr.io/getdark/demo-app:abc123" \
-  -e "GIT_SHA=abc123"
+# 4. Run
+ansible-playbook playbooks/bootstrap-server.yml -i inventory/hosts.yml
 ```
 
-## What gets installed
+## Playbooks
 
-| Component | Purpose |
-|-----------|---------|
-| curl, git, htop, unzip | Base tools |
-| UFW | Firewall (deny all in, allow 22/80/443) |
-| SSH hardening | PasswordAuthentication off, no X11 |
-| Deploy user | Non-root user with passwordless sudo |
-| Docker CE + Compose | Container runtime |
-| nginx | Reverse proxy with gzip, custom log format |
-| node_exporter | Prometheus metrics at :9100 |
+| Playbook | Description |
+|----------|-------------|
+| `bootstrap-server.yml` | Full server setup (all roles) |
+| `configure-nginx.yml` | nginx configuration only |
+| `deploy-app.yml` | Application deployment |
 
-## Cron setup
+## Scripts
+
+| Script | Description |
+|--------|-------------|
+| `scripts/backup.sh` | Backup data |
+| `scripts/cleanup.sh` | Clean up old files |
+| `scripts/healthcheck.sh` | Server health check |
+
+## Requirements
+
+- Ansible 2.14+
+- Target OS: Ubuntu 22.04 / Debian 12
+- SSH access with sudo privileges
+
+---
+
+<a name="русский"></a>
+# ansible-vps-setup
+
+Ansible-плейбуки для настройки чистого VPS от нуля до production за несколько минут.
+
+## Что делает
+
+- Устанавливает и настраивает **Docker** + Docker Compose
+- Настраивает **nginx** с шаблонами виртуальных хостов (Jinja2)
+- Конфигурирует правила фаервола **UFW**
+- Разворачивает **node_exporter** для метрик Prometheus
+- Создаёт выделенного **deploy-пользователя**
+
+## Роли
+
+| Роль | Описание |
+|------|----------|
+| `common` | Системные пакеты, UFW, hardening SSH |
+| `docker` | Docker CE + Compose plugin |
+| `nginx` | nginx + шаблон vhost |
+| `monitoring` | node_exporter |
+
+## Быстрый старт
 
 ```bash
-# backup — daily 03:00
-0 3 * * * /root/ansible-vps-setup/scripts/backup.sh >> /var/log/backup.log 2>&1
+# 1. Клонировать
+git clone https://github.com/GetDark/ansible-vps-setup.git
+cd ansible-vps-setup
 
-# healthcheck — every 15 min
-*/15 * * * * /root/ansible-vps-setup/scripts/healthcheck.sh >> /var/log/healthcheck.log 2>&1
+# 2. Отредактировать инвентарь
+nano inventory/hosts.yml
 
-# cleanup — Sunday 04:00
-0 4 * * 0 /root/ansible-vps-setup/scripts/cleanup.sh >> /var/log/cleanup.log 2>&1
+# 3. Отредактировать переменные
+nano group_vars/all.yml
+
+# 4. Запустить
+ansible-playbook playbooks/bootstrap-server.yml -i inventory/hosts.yml
 ```
+
+## Плейбуки
+
+| Плейбук | Описание |
+|---------|----------|
+| `bootstrap-server.yml` | Полная настройка сервера (все роли) |
+| `configure-nginx.yml` | Только конфигурация nginx |
+| `deploy-app.yml` | Деплой приложения |
+
+## Скрипты
+
+| Скрипт | Описание |
+|--------|----------|
+| `scripts/backup.sh` | Резервное копирование |
+| `scripts/cleanup.sh` | Очистка старых файлов |
+| `scripts/healthcheck.sh` | Проверка здоровья сервера |
+
+## Требования
+
+- Ansible 2.14+
+- Целевая ОС: Ubuntu 22.04 / Debian 12
+- SSH-доступ с правами sudo
